@@ -6,6 +6,12 @@ LAU Port — protocol-agnostic connection layer for agents
 
 ---
 
+## What works
+
+Ports exist for memory, standard output (send only) and appending to a file
+(send only). The other protocol names are labels for ports you write yourself.
+`max_rate` and `deadband` in `PortConfig` are stored, not enforced.
+
 ## Quick Start
 
 ```bash

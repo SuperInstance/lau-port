@@ -388,12 +388,16 @@ impl Port for StdioPort {
             _ => return Err(PortError::SendFailed("unsupported content type".into())),
         };
         {
+            use std::io::Write;
+            writeln!(std::io::stdout(), "{text}")
+                .map_err(|e| PortError::SendFailed(e.to_string()))?;
+        }
+        {
             let mut stats = self.stats.lock().unwrap();
             stats.messages_sent += 1;
             stats.bytes_sent += text.len() as u64;
             stats.last_activity = Some(chrono::Utc::now().timestamp());
         }
-        println!("{text}");
         Ok(())
     }
 
@@ -587,25 +591,31 @@ impl Port for FilePort {
             )));
         }
 
-        let line = match self.format {
+        let text = match &message.content {
+            MessageContent::Text(t) => Some(t.as_str()),
+            MessageContent::Html(h) => Some(h.as_str()),
+            MessageContent::Markdown(m) => Some(m.as_str()),
+            _ => None,
+        };
+        let unsupported = || {
+            PortError::SendFailed(
+                "this file format holds only text content; use FileFormat::Jsonl".into(),
+            )
+        };
+        let mut line = match self.format {
             FileFormat::Jsonl => {
                 serde_json::to_string(&message).map_err(|e| PortError::SendFailed(e.to_string()))?
             }
-            FileFormat::Csv => {
-                format!(
-                    "{},{},{}\n",
-                    message.id,
-                    message.target.unwrap_or_default(),
-                    text_preview(&message.content)
-                )
-            }
-            FileFormat::Raw => match &message.content {
-                MessageContent::Text(t) => t.clone(),
-                MessageContent::Html(h) => h.clone(),
-                MessageContent::Markdown(m) => m.clone(),
-                _ => return Err(PortError::SendFailed("unsupported content for raw".into())),
-            },
+            // One RFC 4180 record: id, target, whole text.
+            FileFormat::Csv => format!(
+                "{},{},{}",
+                csv_field(&message.id),
+                csv_field(message.target.as_deref().unwrap_or_default()),
+                csv_field(text.ok_or_else(unsupported)?)
+            ),
+            FileFormat::Raw => text.ok_or_else(unsupported)?.to_string(),
         };
+        line.push('\n');
 
         let mut file = std::fs::OpenOptions::new()
             .create(true)
@@ -613,12 +623,13 @@ impl Port for FilePort {
             .open(&self.path)
             .map_err(|e| PortError::SendFailed(e.to_string()))?;
 
-        writeln!(file, "{line}").map_err(|e| PortError::SendFailed(e.to_string()))?;
+        file.write_all(line.as_bytes())
+            .map_err(|e| PortError::SendFailed(e.to_string()))?;
 
         {
             let mut stats = self.stats.lock().unwrap();
             stats.messages_sent += 1;
-            stats.bytes_sent += line.len() as u64 + 1;
+            stats.bytes_sent += line.len() as u64;
             stats.last_activity = Some(chrono::Utc::now().timestamp());
         }
 
@@ -669,18 +680,25 @@ impl PortRegistry {
         }
     }
 
-    pub fn register(&mut self, port: Box<dyn Port>) {
+    /// Adds a port. A port already registered under the same id is returned.
+    pub fn register(&mut self, port: Box<dyn Port>) -> Option<Box<dyn Port>> {
         let id = port.id().to_string();
-        self.ports.insert(id, port);
+        self.configs.remove(&id);
+        self.ports.insert(id, port)
     }
 
-    pub fn register_with_config(&mut self, port: Box<dyn Port>, config: PortConfig) {
+    pub fn register_with_config(
+        &mut self,
+        port: Box<dyn Port>,
+        config: PortConfig,
+    ) -> Option<Box<dyn Port>> {
         let id = port.id().to_string();
         self.configs.insert(id.clone(), config);
-        self.ports.insert(id, port);
+        self.ports.insert(id, port)
     }
 
     pub fn unregister(&mut self, port_id: &str) -> Result<Box<dyn Port>, PortError> {
+        self.configs.remove(port_id);
         self.ports
             .remove(port_id)
             .ok_or_else(|| PortError::NotConnected(format!("port '{port_id}' not found")))
@@ -772,22 +790,10 @@ fn content_bytes(content: &MessageContent) -> usize {
     }
 }
 
-fn text_preview(content: &MessageContent) -> String {
-    match content {
-        MessageContent::Text(t) => t.chars().take(80).collect(),
-        MessageContent::Html(h) => h.chars().take(80).collect(),
-        MessageContent::Markdown(m) => m.chars().take(80).collect(),
-        MessageContent::Image { caption, .. } => {
-            format!("[image: {}]", caption.as_deref().unwrap_or("no caption"))
-        }
-        MessageContent::Audio { .. } => "[audio]".to_string(),
-        MessageContent::File { name, .. } => format!("[file: {name}]"),
-        MessageContent::Command { name, args } => {
-            format!("cmd /{name} {:?}", args.join(" "))
-        }
-        MessageContent::Event { event_type, .. } => format!("[event: {event_type}]"),
-        MessageContent::Sensor { readings } => {
-            format!("[sensor: {} readings]", readings.len())
-        }
+fn csv_field(value: &str) -> String {
+    if value.contains([',', '"', '\n', '\r']) {
+        format!("\"{}\"", value.replace('"', "\"\""))
+    } else {
+        value.to_string()
     }
 }
