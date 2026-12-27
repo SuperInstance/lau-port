@@ -237,7 +237,9 @@ fn test_port_error_display() {
     let err = PortError::NotConnected("port is down".into());
     assert_eq!(err.to_string(), "not connected: port is down");
 
-    let err = PortError::RateLimited { retry_after_ms: 5000 };
+    let err = PortError::RateLimited {
+        retry_after_ms: 5000,
+    };
     assert_eq!(err.to_string(), "rate limited, retry after 5000ms");
 
     let err = PortError::SendFailed("timeout".into());
@@ -254,7 +256,11 @@ fn test_port_error_display() {
 
 #[test]
 fn test_memory_port_connect_disconnect() {
-    let mut port = MemoryPort::new("mem1", PortProtocol::Custom("test".into()), PortDirection::Bidirectional);
+    let mut port = MemoryPort::new(
+        "mem1",
+        PortProtocol::Custom("test".into()),
+        PortDirection::Bidirectional,
+    );
     assert!(!port.is_connected());
     port.connect().unwrap();
     assert!(port.is_connected());
@@ -264,7 +270,11 @@ fn test_memory_port_connect_disconnect() {
 
 #[test]
 fn test_memory_port_send_receive() {
-    let mut port = MemoryPort::new("mem1", PortProtocol::Custom("test".into()), PortDirection::Bidirectional);
+    let mut port = MemoryPort::new(
+        "mem1",
+        PortProtocol::Custom("test".into()),
+        PortDirection::Bidirectional,
+    );
     port.connect().unwrap();
 
     let msg = OutboundMessage::text("hello from test");
@@ -278,7 +288,11 @@ fn test_memory_port_send_receive() {
 
 #[test]
 fn test_memory_port_receive_injected() {
-    let mut port = MemoryPort::new("mem1", PortProtocol::Custom("test".into()), PortDirection::Bidirectional);
+    let mut port = MemoryPort::new(
+        "mem1",
+        PortProtocol::Custom("test".into()),
+        PortDirection::Bidirectional,
+    );
     port.connect().unwrap();
 
     let inbound = InboundMessage::text("incoming!");
@@ -291,7 +305,11 @@ fn test_memory_port_receive_injected() {
 
 #[test]
 fn test_memory_port_send_fails_when_not_connected() {
-    let port = MemoryPort::new("mem1", PortProtocol::Custom("test".into()), PortDirection::Bidirectional);
+    let port = MemoryPort::new(
+        "mem1",
+        PortProtocol::Custom("test".into()),
+        PortDirection::Bidirectional,
+    );
     let result = port.send(OutboundMessage::text("fail"));
     assert!(result.is_err());
     match result {
@@ -302,14 +320,22 @@ fn test_memory_port_send_fails_when_not_connected() {
 
 #[test]
 fn test_memory_port_receive_fails_when_not_connected() {
-    let port = MemoryPort::new("mem1", PortProtocol::Custom("test".into()), PortDirection::Bidirectional);
+    let port = MemoryPort::new(
+        "mem1",
+        PortProtocol::Custom("test".into()),
+        PortDirection::Bidirectional,
+    );
     let result = port.receive();
     assert!(result.is_err());
 }
 
 #[test]
 fn test_memory_port_send_fails_on_inbound_only() {
-    let mut port = MemoryPort::new("mem1", PortProtocol::Custom("test".into()), PortDirection::Inbound);
+    let mut port = MemoryPort::new(
+        "mem1",
+        PortProtocol::Custom("test".into()),
+        PortDirection::Inbound,
+    );
     port.connect().unwrap();
     let result = port.send(OutboundMessage::text("should fail"));
     assert!(result.is_err());
@@ -321,7 +347,11 @@ fn test_memory_port_send_fails_on_inbound_only() {
 
 #[test]
 fn test_memory_port_receive_fails_on_outbound_only() {
-    let mut port = MemoryPort::new("mem1", PortProtocol::Custom("test".into()), PortDirection::Outbound);
+    let mut port = MemoryPort::new(
+        "mem1",
+        PortProtocol::Custom("test".into()),
+        PortDirection::Outbound,
+    );
     port.connect().unwrap();
     let result = port.receive();
     assert!(result.is_err());
@@ -329,7 +359,11 @@ fn test_memory_port_receive_fails_on_outbound_only() {
 
 #[test]
 fn test_memory_port_stats() {
-    let mut port = MemoryPort::new("mem1", PortProtocol::Custom("test".into()), PortDirection::Bidirectional);
+    let mut port = MemoryPort::new(
+        "mem1",
+        PortProtocol::Custom("test".into()),
+        PortDirection::Bidirectional,
+    );
     port.connect().unwrap();
 
     let stats = port.stats();
@@ -344,7 +378,11 @@ fn test_memory_port_stats() {
 
 #[test]
 fn test_memory_port_multiple_messages() {
-    let mut port = MemoryPort::new("mem1", PortProtocol::Custom("test".into()), PortDirection::Bidirectional);
+    let mut port = MemoryPort::new(
+        "mem1",
+        PortProtocol::Custom("test".into()),
+        PortDirection::Bidirectional,
+    );
     port.connect().unwrap();
 
     for i in 0..5 {
@@ -408,7 +446,11 @@ fn test_registry_new_is_empty() {
 #[test]
 fn test_registry_register_and_list() {
     let mut registry = PortRegistry::new();
-    let port = MemoryPort::new("mem1", PortProtocol::Custom("test".into()), PortDirection::Bidirectional);
+    let port = MemoryPort::new(
+        "mem1",
+        PortProtocol::Custom("test".into()),
+        PortDirection::Bidirectional,
+    );
     registry.register(Box::new(port));
     let list = registry.list();
     assert_eq!(list.len(), 1);
@@ -419,7 +461,11 @@ fn test_registry_register_and_list() {
 #[test]
 fn test_registry_unregister() {
     let mut registry = PortRegistry::new();
-    let port = MemoryPort::new("mem1", PortProtocol::Custom("test".into()), PortDirection::Bidirectional);
+    let port = MemoryPort::new(
+        "mem1",
+        PortProtocol::Custom("test".into()),
+        PortDirection::Bidirectional,
+    );
     registry.register(Box::new(port));
     let removed = registry.unregister("mem1").unwrap();
     assert_eq!(removed.id(), "mem1");
@@ -443,7 +489,11 @@ fn test_registry_send_to_nonexistent() {
 #[test]
 fn test_registry_send_to_connected_port() {
     let mut registry = PortRegistry::new();
-    let mut port = MemoryPort::new("mem1", PortProtocol::Custom("test".into()), PortDirection::Bidirectional);
+    let mut port = MemoryPort::new(
+        "mem1",
+        PortProtocol::Custom("test".into()),
+        PortDirection::Bidirectional,
+    );
     port.connect().unwrap();
     registry.register(Box::new(port));
     let result = registry.send("mem1", OutboundMessage::text("hello"));
@@ -453,7 +503,11 @@ fn test_registry_send_to_connected_port() {
 #[test]
 fn test_registry_receive_all() {
     let mut registry = PortRegistry::new();
-    let mut port = MemoryPort::new("mem1", PortProtocol::Custom("test".into()), PortDirection::Bidirectional);
+    let mut port = MemoryPort::new(
+        "mem1",
+        PortProtocol::Custom("test".into()),
+        PortDirection::Bidirectional,
+    );
     port.connect().unwrap();
     port.inject(InboundMessage::text("hello"));
     registry.register(Box::new(port));
@@ -468,8 +522,16 @@ fn test_registry_receive_all() {
 #[test]
 fn test_registry_connect_all() {
     let mut registry = PortRegistry::new();
-    let port1 = MemoryPort::new("mem1", PortProtocol::Custom("test".into()), PortDirection::Bidirectional);
-    let port2 = MemoryPort::new("mem2", PortProtocol::Custom("test".into()), PortDirection::Bidirectional);
+    let port1 = MemoryPort::new(
+        "mem1",
+        PortProtocol::Custom("test".into()),
+        PortDirection::Bidirectional,
+    );
+    let port2 = MemoryPort::new(
+        "mem2",
+        PortProtocol::Custom("test".into()),
+        PortDirection::Bidirectional,
+    );
     registry.register(Box::new(port1));
     registry.register(Box::new(port2));
 
@@ -488,7 +550,11 @@ fn test_registry_connect_all() {
 #[test]
 fn test_registry_disconnect_all() {
     let mut registry = PortRegistry::new();
-    let mut port1 = MemoryPort::new("mem1", PortProtocol::Custom("test".into()), PortDirection::Bidirectional);
+    let mut port1 = MemoryPort::new(
+        "mem1",
+        PortProtocol::Custom("test".into()),
+        PortDirection::Bidirectional,
+    );
     port1.connect().unwrap();
     registry.register(Box::new(port1));
 
@@ -502,9 +568,17 @@ fn test_registry_disconnect_all() {
 #[test]
 fn test_registry_health_check() {
     let mut registry = PortRegistry::new();
-    let mut port1 = MemoryPort::new("mem1", PortProtocol::Custom("test".into()), PortDirection::Bidirectional);
+    let mut port1 = MemoryPort::new(
+        "mem1",
+        PortProtocol::Custom("test".into()),
+        PortDirection::Bidirectional,
+    );
     port1.connect().unwrap();
-    let port2 = MemoryPort::new("mem2", PortProtocol::Custom("test".into()), PortDirection::Bidirectional);
+    let port2 = MemoryPort::new(
+        "mem2",
+        PortProtocol::Custom("test".into()),
+        PortDirection::Bidirectional,
+    );
     registry.register(Box::new(port1));
     registry.register(Box::new(port2));
 
@@ -516,7 +590,11 @@ fn test_registry_health_check() {
 #[test]
 fn test_registry_multiple_ports() {
     let mut registry = PortRegistry::new();
-    let p1 = MemoryPort::new("telegram", PortProtocol::Telegram, PortDirection::Bidirectional);
+    let p1 = MemoryPort::new(
+        "telegram",
+        PortProtocol::Telegram,
+        PortDirection::Bidirectional,
+    );
     let p2 = MemoryPort::new("mqtt", PortProtocol::Mqtt, PortDirection::Inbound);
     let p3 = MemoryPort::new("serial", PortProtocol::Serial, PortDirection::Bidirectional);
     registry.register(Box::new(p1));
@@ -535,7 +613,11 @@ fn test_registry_multiple_ports() {
 #[test]
 fn test_registry_get_port() {
     let mut registry = PortRegistry::new();
-    let port = MemoryPort::new("mem1", PortProtocol::Custom("test".into()), PortDirection::Bidirectional);
+    let port = MemoryPort::new(
+        "mem1",
+        PortProtocol::Custom("test".into()),
+        PortDirection::Bidirectional,
+    );
     registry.register(Box::new(port));
     let got = registry.get("mem1");
     assert!(got.is_some());
@@ -754,7 +836,11 @@ fn test_empty_port_registry_health() {
 
 #[test]
 fn test_memory_port_drain_empties_outbox() {
-    let mut port = MemoryPort::new("mem1", PortProtocol::Custom("test".into()), PortDirection::Bidirectional);
+    let mut port = MemoryPort::new(
+        "mem1",
+        PortProtocol::Custom("test".into()),
+        PortDirection::Bidirectional,
+    );
     port.connect().unwrap();
     port.send(OutboundMessage::text("msg1")).unwrap();
     let first = port.drain_outbox();

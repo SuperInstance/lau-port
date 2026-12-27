@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
-use std::sync::Mutex;
 use std::collections::HashMap;
+use std::sync::Mutex;
 use uuid::Uuid;
 
 // ─── Protocols ──────────────────────────────────────────────────────────────
@@ -588,8 +588,9 @@ impl Port for FilePort {
         }
 
         let line = match self.format {
-            FileFormat::Jsonl => serde_json::to_string(&message)
-                .map_err(|e| PortError::SendFailed(e.to_string()))?,
+            FileFormat::Jsonl => {
+                serde_json::to_string(&message).map_err(|e| PortError::SendFailed(e.to_string()))?
+            }
             FileFormat::Csv => {
                 format!(
                     "{},{},{}\n",
@@ -612,8 +613,7 @@ impl Port for FilePort {
             .open(&self.path)
             .map_err(|e| PortError::SendFailed(e.to_string()))?;
 
-        writeln!(file, "{line}")
-            .map_err(|e| PortError::SendFailed(e.to_string()))?;
+        writeln!(file, "{line}").map_err(|e| PortError::SendFailed(e.to_string()))?;
 
         {
             let mut stats = self.stats.lock().unwrap();
@@ -634,10 +634,11 @@ impl Port for FilePort {
     }
 
     fn connect(&mut self) -> Result<(), PortError> {
-        let parent = std::path::Path::new(&self.path).parent().unwrap_or(std::path::Path::new("."));
+        let parent = std::path::Path::new(&self.path)
+            .parent()
+            .unwrap_or(std::path::Path::new("."));
         if !parent.exists() {
-            std::fs::create_dir_all(parent)
-                .map_err(|e| PortError::ConnectFailed(e.to_string()))?;
+            std::fs::create_dir_all(parent).map_err(|e| PortError::ConnectFailed(e.to_string()))?;
         }
         *self.connected.lock().unwrap() = true;
         Ok(())
