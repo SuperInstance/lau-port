@@ -69,7 +69,7 @@ you can copy; it writes each message in capitals to standard error.
 | `FilePort::new(id, path, format)` | sending appends. `FileFormat::Jsonl` keeps the whole message, `Csv` the id, target and text, `Raw` the text only |
 | `InboundMessage::text(s)`, `OutboundMessage::text(s)`, `OutboundMessage::reply(id, s)` | a message with a new id |
 | `Port`: `.connect()`, `.send(message)`, `.receive()`, `.disconnect()` | `Result<_, PortError>` |
-| `Port`: `.is_connected()`, `.stats()` | `bool`; messages and bytes each way |
+| `Port`: `.is_connected()`, `.stats()` | `bool`; a `PortStats` with `messages_sent`, `messages_received`, `bytes_sent`, `bytes_received`, `errors`, `last_activity` and `avg_latency_ms` |
 | `PortRegistry`: `.register(port)`, `.connect_all()`, `.send(id, message)`, `.receive_all()` | the same, for many ports |
 | `PortConfig::from_json(s)`, `.to_json()` | settings for a port as JSON |
 
