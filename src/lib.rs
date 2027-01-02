@@ -797,3 +797,8 @@ fn csv_field(value: &str) -> String {
         value.to_string()
     }
 }
+
+/// Compiles and runs the README's examples as tests.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeExamples;
